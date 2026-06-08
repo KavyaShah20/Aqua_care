@@ -10,16 +10,19 @@ import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 
-// Placeholder dashboard pages (will be built in later phases)
-const AdminDashboard = () => (
-  <div className="min-h-screen bg-slate-50 p-8">
-    <div className="max-w-4xl mx-auto card">
-      <h1 className="text-2xl font-bold text-slate-800 mb-2">Admin Dashboard</h1>
-      <p className="text-slate-500">Welcome, Admin! Full dashboard coming in Phase 4.</p>
-    </div>
-  </div>
-);
+// Admin Layout & Pages
+import AdminLayout from './components/layout/AdminLayout';
+import AdminDashboard from './pages/admin/AdminDashboard';
+import EmployeeManagement from './pages/admin/EmployeeManagement';
+import ClientManagement from './pages/admin/ClientManagement';
+import ComplaintManagement from './pages/admin/ComplaintManagement';
+import ServiceManagement from './pages/admin/ServiceManagement';
+import ScheduleRequests from './pages/admin/ScheduleRequests';
+import Reports from './pages/admin/Reports';
+import PartsManagement from './pages/admin/PartsManagement';
+import NotificationCenter from './pages/admin/NotificationCenter';
 
+// Placeholder dashboard pages (will be built in Phase 5)
 const ClientDashboard = () => (
   <div className="min-h-screen bg-slate-50 p-8">
     <div className="max-w-4xl mx-auto card">
@@ -74,15 +77,26 @@ function App() {
       <Route path="/reset-password/:token" element={<ResetPassword />} />
       <Route path="/unauthorized" element={<Unauthorized />} />
 
-      {/* Admin routes */}
+      {/* Admin routes — nested under AdminLayout */}
       <Route
-        path="/admin/dashboard"
+        path="/admin"
         element={
           <ProtectedRoute allowedRoles={['admin']}>
-            <AdminDashboard />
+            <AdminLayout />
           </ProtectedRoute>
         }
-      />
+      >
+        <Route index element={<Navigate to="/admin/dashboard" replace />} />
+        <Route path="dashboard" element={<AdminDashboard />} />
+        <Route path="employees" element={<EmployeeManagement />} />
+        <Route path="clients" element={<ClientManagement />} />
+        <Route path="complaints" element={<ComplaintManagement />} />
+        <Route path="services" element={<ServiceManagement />} />
+        <Route path="schedule-requests" element={<ScheduleRequests />} />
+        <Route path="reports" element={<Reports />} />
+        <Route path="parts" element={<PartsManagement />} />
+        <Route path="notifications" element={<NotificationCenter />} />
+      </Route>
 
       {/* Client routes */}
       <Route

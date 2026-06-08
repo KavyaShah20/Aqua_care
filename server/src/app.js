@@ -12,6 +12,8 @@ const { sanitize } = require('./middlewares/sanitize.middleware');
 // Route imports
 const authRoutes = require('./routes/auth.routes');
 const planRoutes = require('./routes/plan.routes');
+const adminRoutes = require('./routes/admin.routes');
+const notificationRoutes = require('./routes/notification.routes');
 
 const app = express();
 
@@ -37,6 +39,8 @@ app.get('/api/health', (req, res) => {
 });
 app.use('/api/auth', authRoutes);
 app.use('/api/plans', planRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 // Error Handling
 app.use(errorHandler);

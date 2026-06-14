@@ -101,7 +101,7 @@ const serviceSchema = new mongoose.Schema(
     },
     paymentStatus: {
       type: String,
-      enum: ['unpaid', 'partial', 'paid'],
+      enum: ['unpaid', 'partial', 'paid', 'covered-by-plan'],
       default: 'unpaid',
     },
     nextServiceDate: {

@@ -43,6 +43,7 @@ const createClientSchema = Joi.object({
   address: Joi.string().trim().max(500).allow('').optional(),
   roModel: Joi.string().trim().allow('').optional(),
   amcPlan: Joi.string().hex().length(24).optional(),
+  amcExpiry: Joi.date().allow(null).optional(),
 });
 
 const updateClientSchema = Joi.object({
@@ -65,7 +66,7 @@ const assignComplaintSchema = Joi.object({
     'date.min': 'Scheduled date must be in the future',
     'any.required': 'Scheduled date is required',
   }),
-  issueDescription: Joi.string().trim().max(1000).optional(),
+  issueDescription: Joi.string().trim().max(1000).allow('').optional(),
 });
 
 // ── Service schemas ──
@@ -79,7 +80,26 @@ const assignServiceSchema = Joi.object({
   scheduledDate: Joi.date().min('now').required().messages({
     'date.min': 'Scheduled date must be in the future',
   }),
-  issueDescription: Joi.string().trim().max(1000).optional(),
+  issueDescription: Joi.string().trim().max(1000).allow('').optional(),
+});
+
+const updateServiceSchema = Joi.object({
+  status: Joi.string().valid('pending', 'assigned', 'in-progress', 'completed').optional(),
+  employeeId: Joi.string().hex().length(24).allow(null, '').optional(),
+  scheduledDate: Joi.date().optional(),
+  issueDescription: Joi.string().trim().max(1000).allow('').optional(),
+  workDone: Joi.string().trim().max(1000).allow('').optional(),
+  partsUsed: Joi.array().items(
+    Joi.object({
+      part: Joi.string().hex().length(24).required(),
+      quantity: Joi.number().min(1).default(1),
+      unitCost: Joi.number().min(0).required(),
+    })
+  ).optional(),
+  totalCost: Joi.number().min(0).optional(),
+  paymentCollected: Joi.number().min(0).optional(),
+  paymentStatus: Joi.string().valid('unpaid', 'partial', 'paid', 'covered-by-plan').optional(),
+  nextServiceDate: Joi.date().allow(null, '').optional(),
 });
 
 const updateScheduleDateSchema = Joi.object({
@@ -133,6 +153,7 @@ module.exports = {
   updateClientSchema,
   assignComplaintSchema,
   assignServiceSchema,
+  updateServiceSchema,
   updateScheduleDateSchema,
   createPartSchema,
   updatePartSchema,

@@ -522,7 +522,11 @@ const getServices = async (req, res) => {
     const skip = (parseInt(page) - 1) * parseInt(limit);
     const [services, total] = await Promise.all([
       Service.find(query)
-        .populate('client', 'name email phone roModel')
+        .populate({
+          path: 'client',
+          select: 'name email phone roModel amcPlan amcExpiry',
+          populate: { path: 'amcPlan', select: 'name price durationMonths serviceFrequencyDays' }
+        })
         .populate('employee', 'name email phone')
         .populate('assignedBy', 'name')
         .populate('partsUsed.part', 'name partNumber unitCost')
@@ -602,6 +606,83 @@ const assignService = async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({ status: 'error', message: error.message || 'Failed to assign service' });
+  }
+};
+
+const updateService = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      status,
+      employeeId,
+      scheduledDate,
+      issueDescription,
+      workDone,
+      partsUsed,
+      totalCost,
+      paymentCollected,
+      paymentStatus,
+      nextServiceDate,
+    } = req.body;
+
+    const service = await Service.findById(id);
+    if (!service) {
+      return res.status(404).json({ status: 'error', message: 'Service not found' });
+    }
+
+    if (status) service.status = status;
+    if (employeeId !== undefined) {
+      service.employee = employeeId || null;
+    }
+    if (scheduledDate) service.scheduledDate = scheduledDate;
+    if (issueDescription !== undefined) service.issueDescription = issueDescription;
+    if (workDone !== undefined) service.workDone = workDone;
+    if (partsUsed !== undefined) service.partsUsed = partsUsed;
+    if (totalCost !== undefined) service.totalCost = totalCost;
+    if (paymentCollected !== undefined) service.paymentCollected = paymentCollected;
+    if (paymentStatus !== undefined) service.paymentStatus = paymentStatus;
+    if (nextServiceDate !== undefined) service.nextServiceDate = nextServiceDate || null;
+
+    if (status === 'completed') {
+      service.completedDate = service.completedDate || new Date();
+      
+      // Also automatically resolve any associated complaint
+      const complaint = await Complaint.findOne({ assignedService: id });
+      if (complaint && complaint.status !== 'resolved') {
+        complaint.status = 'resolved';
+        await complaint.save();
+        
+        // Notify client about complaint resolution
+        await Notification.create({
+          user: service.client,
+          title: 'Complaint Resolved',
+          message: `Your complaint #${complaint._id.toString().slice(-6)} has been marked as resolved.`,
+          type: 'complaint',
+          link: '/client/services',
+        });
+      }
+    }
+
+    await service.save();
+
+    const populated = await Service.findById(id)
+      .populate({
+        path: 'client',
+        select: 'name email phone roModel amcPlan amcExpiry',
+        populate: { path: 'amcPlan', select: 'name price durationMonths serviceFrequencyDays' }
+      })
+      .populate('employee', 'name email phone')
+      .populate('assignedBy', 'name')
+      .populate('partsUsed.part', 'name partNumber unitCost')
+      .lean();
+
+    res.status(200).json({
+      status: 'success',
+      message: 'Service updated successfully',
+      data: { service: populated },
+    });
+  } catch (error) {
+    res.status(500).json({ status: 'error', message: error.message || 'Failed to update service' });
   }
 };
 
@@ -953,6 +1034,7 @@ module.exports = {
   assignComplaint,
   getServices,
   assignService,
+  updateService,
   getScheduleChangeRequests,
   respondToScheduleChange,
   getParts,

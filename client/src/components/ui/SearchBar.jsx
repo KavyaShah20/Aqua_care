@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Search, X } from 'lucide-react';
+import Dropdown from './Dropdown';
 
 const SearchBar = ({
   placeholder = 'Search...',
@@ -50,7 +51,7 @@ const SearchBar = ({
         {localValue && (
           <button
             onClick={handleClear}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
           >
             <X size={16} />
           </button>
@@ -58,20 +59,17 @@ const SearchBar = ({
       </div>
 
       {filters?.map((filter) => (
-        <select
+        <Dropdown
           key={filter.key}
           value={filter.value || ''}
           onChange={(e) => onFilterChange?.(filter.key, e.target.value)}
-          className="px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-400 transition-shadow cursor-pointer"
+          placeholder={filter.label}
+          options={filter.options || []}
+          showClearOption={true}
+          clearOptionLabel={filter.label}
+          className="w-48"
           id={`filter-${filter.key}`}
-        >
-          <option value="">{filter.label}</option>
-          {filter.options?.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
+        />
       ))}
     </div>
   );

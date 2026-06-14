@@ -3,6 +3,8 @@ import { Bell, CheckCheck, Wrench, MessageSquareWarning, Clock, Settings, Calend
 import { motion } from 'framer-motion';
 import useNotificationStore from '../../store/notificationStore';
 import Pagination from '../../components/ui/Pagination';
+import Dropdown from '../../components/ui/Dropdown';
+import Loader from '../../components/ui/Loader';
 
 const typeIcons = {
   service: <Wrench size={18} />,
@@ -83,34 +85,38 @@ const NotificationCenter = () => {
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
-        <select
+        <Dropdown
           value={typeFilter}
           onChange={(e) => { setTypeFilter(e.target.value); setPage(1); }}
-          className="px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
-        >
-          <option value="">All Types</option>
-          <option value="service">Service</option>
-          <option value="complaint">Complaint</option>
-          <option value="reminder">Reminder</option>
-          <option value="schedule-change">Schedule Change</option>
-          <option value="system">System</option>
-        </select>
-        <select
+          placeholder="All Types"
+          options={[
+            { value: 'service', label: 'Service' },
+            { value: 'complaint', label: 'Complaint' },
+            { value: 'reminder', label: 'Reminder' },
+            { value: 'schedule-change', label: 'Schedule Change' },
+            { value: 'system', label: 'System' },
+          ]}
+          showClearOption={true}
+          clearOptionLabel="All Types"
+          className="w-48"
+        />
+        <Dropdown
           value={readFilter}
           onChange={(e) => { setReadFilter(e.target.value); setPage(1); }}
-          className="px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
-        >
-          <option value="">All</option>
-          <option value="false">Unread</option>
-          <option value="true">Read</option>
-        </select>
+          placeholder="All Read/Unread"
+          options={[
+            { value: 'false', label: 'Unread' },
+            { value: 'true', label: 'Read' },
+          ]}
+          showClearOption={true}
+          clearOptionLabel="All Read/Unread"
+          className="w-48"
+        />
       </div>
 
       {/* Notifications List */}
       {isLoading ? (
-        <div className="flex items-center justify-center py-20">
-          <div className="w-10 h-10 border-4 border-sky-500 border-t-transparent rounded-full animate-spin" />
-        </div>
+        <Loader size={32} variant="page" label="Loading notifications..." />
       ) : notifications.length === 0 ? (
         <div className="bg-white rounded-xl border border-slate-100 p-16 text-center shadow-sm">
           <Bell size={48} className="mx-auto text-slate-300 mb-4" />

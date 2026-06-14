@@ -154,6 +154,16 @@ const useAdminStore = create((set, get) => ({
     return data;
   },
 
+  updateService: async (id, serviceData) => {
+    const { data } = await adminService.updateService(id, serviceData);
+    set((state) => ({
+      services: state.services.map((s) =>
+        s._id === id ? data.data.service : s
+      ),
+    }));
+    return data;
+  },
+
   // Schedule Change Requests
   scheduleRequests: [],
   scheduleRequestsLoading: false,
@@ -216,6 +226,20 @@ const useAdminStore = create((set, get) => ({
       parts: state.parts.filter((p) => p._id !== id),
     }));
     return data;
+  },
+
+  // Plans
+  plans: [],
+  plansLoading: false,
+  fetchPlans: async () => {
+    set({ plansLoading: true });
+    try {
+      const { data } = await adminService.fetchPlans();
+      set({ plans: data.data.plans, plansLoading: false });
+    } catch (error) {
+      set({ plansLoading: false });
+      throw error;
+    }
   },
 }));
 

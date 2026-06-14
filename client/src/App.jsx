@@ -3,6 +3,11 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import useAuthStore from './store/authStore';
 import ProtectedRoute from './guards/ProtectedRoute';
 
+// Global UI Components
+import ToastContainer from './components/ui/ToastContainer';
+import LoadingBar from './components/ui/LoadingBar';
+import Loader from './components/ui/Loader';
+
 // Pages
 import Landing from './pages/Landing';
 import Login from './pages/Login';
@@ -62,20 +67,23 @@ function App() {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="w-12 h-12 border-4 border-sky-500 border-t-transparent rounded-full animate-spin" />
+        <Loader size={36} variant="page" label="Initializing AquaCare..." />
       </div>
     );
   }
 
   return (
-    <Routes>
-      {/* Public routes */}
-      <Route path="/" element={<Landing />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/reset-password/:token" element={<ResetPassword />} />
-      <Route path="/unauthorized" element={<Unauthorized />} />
+    <>
+      <LoadingBar />
+      <ToastContainer />
+      <Routes>
+        {/* Public routes */}
+        <Route path="/" element={<Landing />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password/:token" element={<ResetPassword />} />
+        <Route path="/unauthorized" element={<Unauthorized />} />
 
       {/* Admin routes — nested under AdminLayout */}
       <Route
@@ -121,6 +129,7 @@ function App() {
       {/* Catch-all */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   );
 }
 

@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { UserPlus, Mail, Phone, ToggleLeft, ToggleRight, Edit } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { yupResolver } from '@hookform/resolvers/yup';
+import * as yup from 'yup';
 import useAdminStore from '../../store/adminStore';
 import DataTable from '../../components/ui/DataTable';
 import SearchBar from '../../components/ui/SearchBar';
@@ -7,6 +10,56 @@ import Pagination from '../../components/ui/Pagination';
 import Modal from '../../components/ui/Modal';
 import StatusBadge from '../../components/ui/StatusBadge';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
+
+const createSchema = yup.object({
+  name: yup
+    .string()
+    .trim()
+    .max(100, 'Name cannot exceed 100 characters')
+    .required('Employee name is required'),
+  email: yup
+    .string()
+    .trim()
+    .email('Please provide a valid email')
+    .required('Email is required'),
+  password: yup
+    .string()
+    .min(8, 'Password must be at least 8 characters')
+    .required('Password is required'),
+  phone: yup
+    .string()
+    .trim()
+    .max(15, 'Phone number cannot exceed 15 characters')
+    .optional(),
+  address: yup
+    .string()
+    .trim()
+    .max(500, 'Address cannot exceed 500 characters')
+    .optional(),
+});
+
+const editSchema = yup.object({
+  name: yup
+    .string()
+    .trim()
+    .max(100, 'Name cannot exceed 100 characters')
+    .required('Employee name is required'),
+  email: yup
+    .string()
+    .trim()
+    .email('Please provide a valid email')
+    .required('Email is required'),
+  phone: yup
+    .string()
+    .trim()
+    .max(15, 'Phone number cannot exceed 15 characters')
+    .optional(),
+  address: yup
+    .string()
+    .trim()
+    .max(500, 'Address cannot exceed 500 characters')
+    .optional(),
+});
 
 const EmployeeManagement = () => {
   const {
@@ -21,11 +74,26 @@ const EmployeeManagement = () => {
   const [editingEmployee, setEditingEmployee] = useState(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
-  const [formData, setFormData] = useState({
-    name: '', email: '', password: '', phone: '', address: '',
-  });
   const [formError, setFormError] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const {
+    register,
+    handleSubmit: handleHookSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: (values, context, options) => {
+      const currentSchema = editingEmployee ? editSchema : createSchema;
+      return yupResolver(currentSchema)(values, context, options);
+    },
+    defaultValues: {
+      name: '',
+      email: '',
+      password: '',
+      phone: '',
+      address: '',
+    },
+  });
 
   const loadEmployees = useCallback(() => {
     fetchEmployees({ search, status: statusFilter, page, limit: 10 });
@@ -47,14 +115,14 @@ const EmployeeManagement = () => {
 
   const openCreateModal = () => {
     setEditingEmployee(null);
-    setFormData({ name: '', email: '', password: '', phone: '', address: '' });
+    reset({ name: '', email: '', password: '', phone: '', address: '' });
     setFormError('');
     setModalOpen(true);
   };
 
   const openEditModal = (employee) => {
     setEditingEmployee(employee);
-    setFormData({
+    reset({
       name: employee.name || '',
       email: employee.email || '',
       password: '',
@@ -65,25 +133,20 @@ const EmployeeManagement = () => {
     setModalOpen(true);
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setIsSubmitting(true);
+  const onSubmit = async (data) => {
     setFormError('');
-
     try {
       if (editingEmployee) {
-        const updates = { ...formData };
-        if (!updates.password) delete updates.password;
+        const updates = { ...data };
+        delete updates.password;
         await updateEmployee(editingEmployee._id, updates);
       } else {
-        await createEmployee(formData);
+        await createEmployee(data);
       }
       setModalOpen(false);
       loadEmployees();
     } catch (err) {
       setFormError(err.response?.data?.message || 'Operation failed');
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -249,7 +312,7 @@ const EmployeeManagement = () => {
               Cancel
             </button>
             <button
-              onClick={handleSubmit}
+              onClick={handleHookSubmit(onSubmit)}
               disabled={isSubmitting}
               className="px-4 py-2 text-sm font-medium text-white bg-sky-500 rounded-xl hover:bg-sky-600 transition-colors disabled:opacity-50"
               id="save-employee-btn"
@@ -259,7 +322,7 @@ const EmployeeManagement = () => {
           </>
         }
       >
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleHookSubmit(onSubmit)} className="space-y-4">
           {formError && (
             <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-600">
               {formError}
@@ -269,52 +332,48 @@ const EmployeeManagement = () => {
             <label className="block text-sm font-medium text-slate-700 mb-1">Name *</label>
             <input
               type="text"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className="input-field"
-              required
+              className={`input-field ${errors.name ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : ''}`}
+              {...register('name')}
             />
+            {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name.message}</p>}
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Email *</label>
             <input
               type="email"
-              value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              className="input-field"
-              required
+              className={`input-field ${errors.email ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : ''}`}
+              {...register('email')}
             />
+            {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email.message}</p>}
           </div>
           {!editingEmployee && (
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Password *</label>
               <input
                 type="password"
-                value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                className="input-field"
-                required={!editingEmployee}
-                minLength={8}
+                className={`input-field ${errors.password ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : ''}`}
+                {...register('password')}
               />
+              {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password.message}</p>}
             </div>
           )}
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Phone</label>
             <input
               type="text"
-              value={formData.phone}
-              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-              className="input-field"
+              className={`input-field ${errors.phone ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : ''}`}
+              {...register('phone')}
             />
+            {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone.message}</p>}
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Address</label>
             <textarea
-              value={formData.address}
-              onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-              className="input-field"
+              className={`input-field ${errors.address ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : ''}`}
               rows={2}
+              {...register('address')}
             />
+            {errors.address && <p className="text-red-500 text-xs mt-1">{errors.address.message}</p>}
           </div>
         </form>
       </Modal>

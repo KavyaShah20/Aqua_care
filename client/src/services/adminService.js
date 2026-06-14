@@ -22,6 +22,7 @@ export const assignComplaint = (id, data) => api.patch(`/admin/complaints/${id}/
 // ── Services ──
 export const fetchServices = (params) => api.get('/admin/services', { params });
 export const assignService = (data) => api.post('/admin/services/assign', data);
+export const updateService = (id, data) => api.put(`/admin/services/${id}`, data);
 
 // ── Schedule Change Requests ──
 export const fetchScheduleRequests = () => api.get('/admin/schedule-requests');
@@ -42,3 +43,6 @@ export const downloadReport = (type, params) =>
     params,
     responseType: 'blob',
   });
+
+// ── Plans ──
+export const fetchPlans = () => api.get('/plans');

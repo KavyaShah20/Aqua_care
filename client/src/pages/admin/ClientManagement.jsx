@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { UserPlus, Phone, Edit, ToggleLeft, ToggleRight, Shield } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { yupResolver } from '@hookform/resolvers/yup';
+import * as yup from 'yup';
 import useAdminStore from '../../store/adminStore';
 import DataTable from '../../components/ui/DataTable';
 import SearchBar from '../../components/ui/SearchBar';
@@ -7,11 +10,34 @@ import Pagination from '../../components/ui/Pagination';
 import Modal from '../../components/ui/Modal';
 import StatusBadge from '../../components/ui/StatusBadge';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import Dropdown from '../../components/ui/Dropdown';
+
+const createClientSchema = yup.object({
+  name: yup.string().trim().max(100, 'Name cannot exceed 100 characters').required('Client name is required'),
+  email: yup.string().trim().email('Please provide a valid email').required('Email is required'),
+  password: yup.string().min(8, 'Password must be at least 8 characters').required('Password is required'),
+  phone: yup.string().trim().max(15, 'Phone number cannot exceed 15 characters').optional(),
+  address: yup.string().trim().max(500, 'Address cannot exceed 500 characters').optional(),
+  roModel: yup.string().trim().optional(),
+  amcPlan: yup.string().trim().optional(),
+  amcExpiry: yup.string().trim().optional(),
+});
+
+const editClientSchema = yup.object({
+  name: yup.string().trim().max(100, 'Name cannot exceed 100 characters').required('Client name is required'),
+  email: yup.string().trim().email('Please provide a valid email').required('Email is required'),
+  phone: yup.string().trim().max(15, 'Phone number cannot exceed 15 characters').optional(),
+  address: yup.string().trim().max(500, 'Address cannot exceed 500 characters').optional(),
+  roModel: yup.string().trim().optional(),
+  amcPlan: yup.string().trim().optional(),
+  amcExpiry: yup.string().trim().optional(),
+});
 
 const ClientManagement = () => {
   const {
     clients, clientPagination, clientsLoading,
     fetchClients, createClient, updateClient, toggleClientStatus,
+    plans, fetchPlans,
   } = useAdminStore();
 
   const [search, setSearch] = useState('');
@@ -22,11 +48,23 @@ const ClientManagement = () => {
   const [editingClient, setEditingClient] = useState(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState(null);
-  const [formData, setFormData] = useState({
-    name: '', email: '', password: '', phone: '', address: '', roModel: '',
-  });
   const [formError, setFormError] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const {
+    register,
+    handleSubmit: handleHookSubmit,
+    reset,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: (values, context, options) => {
+      const schema = editingClient ? editClientSchema : createClientSchema;
+      return yupResolver(schema)(values, context, options);
+    },
+    defaultValues: {
+      name: '', email: '', password: '', phone: '', address: '', roModel: '', amcPlan: '', amcExpiry: '',
+    },
+  });
 
   const loadClients = useCallback(() => {
     fetchClients({ search, status: statusFilter, amcStatus: amcFilter, page, limit: 10 });
@@ -34,7 +72,8 @@ const ClientManagement = () => {
 
   useEffect(() => {
     loadClients();
-  }, [loadClients]);
+    fetchPlans().catch(() => {});
+  }, [loadClients, fetchPlans]);
 
   const handleSearch = (value) => { setSearch(value); setPage(1); };
 
@@ -46,43 +85,46 @@ const ClientManagement = () => {
 
   const openCreateModal = () => {
     setEditingClient(null);
-    setFormData({ name: '', email: '', password: '', phone: '', address: '', roModel: '' });
+    reset({ name: '', email: '', password: '', phone: '', address: '', roModel: '', amcPlan: '', amcExpiry: '' });
     setFormError('');
     setModalOpen(true);
   };
 
   const openEditModal = (client) => {
     setEditingClient(client);
-    setFormData({
+    reset({
       name: client.name || '',
       email: client.email || '',
       password: '',
       phone: client.phone || '',
       address: client.address || '',
       roModel: client.roModel || '',
+      amcPlan: client.amcPlan?._id || '',
+      amcExpiry: client.amcExpiry ? new Date(client.amcExpiry).toISOString().split('T')[0] : '',
     });
     setFormError('');
     setModalOpen(true);
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setIsSubmitting(true);
+  const onSubmit = async (data) => {
     setFormError('');
     try {
+      const payload = {
+        ...data,
+        amcPlan: data.amcPlan || null,
+        amcExpiry: data.amcExpiry || null,
+      };
       if (editingClient) {
-        const updates = { ...formData };
-        if (!updates.password) delete updates.password;
+        const updates = { ...payload };
+        delete updates.password;
         await updateClient(editingClient._id, updates);
       } else {
-        await createClient(formData);
+        await createClient(payload);
       }
       setModalOpen(false);
       loadClients();
     } catch (err) {
       setFormError(err.response?.data?.message || 'Operation failed');
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -245,45 +287,113 @@ const ClientManagement = () => {
         footer={
           <>
             <button onClick={() => setModalOpen(false)} className="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 rounded-xl hover:bg-slate-200 transition-colors">Cancel</button>
-            <button onClick={handleSubmit} disabled={isSubmitting} className="px-4 py-2 text-sm font-medium text-white bg-sky-500 rounded-xl hover:bg-sky-600 transition-colors disabled:opacity-50" id="save-client-btn">
+            <button onClick={handleHookSubmit(onSubmit)} disabled={isSubmitting} className="px-4 py-2 text-sm font-medium text-white bg-sky-500 rounded-xl hover:bg-sky-600 transition-colors disabled:opacity-50" id="save-client-btn">
               {isSubmitting ? 'Saving...' : editingClient ? 'Update' : 'Create'}
             </button>
           </>
         }
       >
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleHookSubmit(onSubmit)} className="space-y-4">
           {formError && (
             <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-600">{formError}</div>
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Name *</label>
-              <input type="text" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="input-field" required />
+              <input
+                type="text"
+                className={`input-field ${errors.name ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : ''}`}
+                {...register('name')}
+              />
+              {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name.message}</p>}
             </div>
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Email *</label>
-              <input type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} className="input-field" required />
+              <input
+                type="email"
+                className={`input-field ${errors.email ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : ''}`}
+                {...register('email')}
+              />
+              {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email.message}</p>}
             </div>
           </div>
           {!editingClient && (
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Password *</label>
-              <input type="password" value={formData.password} onChange={(e) => setFormData({ ...formData, password: e.target.value })} className="input-field" required minLength={8} />
+              <input
+                type="password"
+                className={`input-field ${errors.password ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : ''}`}
+                {...register('password')}
+              />
+              {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password.message}</p>}
             </div>
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Phone</label>
-              <input type="text" value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} className="input-field" />
+              <input
+                type="text"
+                className={`input-field ${errors.phone ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : ''}`}
+                {...register('phone')}
+              />
+              {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone.message}</p>}
             </div>
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">RO Model</label>
-              <input type="text" value={formData.roModel} onChange={(e) => setFormData({ ...formData, roModel: e.target.value })} className="input-field" />
+              <input
+                type="text"
+                className={`input-field ${errors.roModel ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : ''}`}
+                {...register('roModel')}
+              />
+              {errors.roModel && <p className="text-red-500 text-xs mt-1">{errors.roModel.message}</p>}
             </div>
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Address</label>
-            <textarea value={formData.address} onChange={(e) => setFormData({ ...formData, address: e.target.value })} className="input-field" rows={2} />
+            <textarea
+              className={`input-field ${errors.address ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : ''}`}
+              rows={2}
+              {...register('address')}
+            />
+            {errors.address && <p className="text-red-500 text-xs mt-1">{errors.address.message}</p>}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">AMC Plan</label>
+              <Dropdown
+                placeholder="No Plan"
+                options={plans.map((p) => ({
+                  value: p._id,
+                  label: `${p.name} (₹${p.price})`,
+                }))}
+                showClearOption={true}
+                clearOptionLabel="No Plan"
+                error={errors.amcPlan?.message}
+                {...register('amcPlan', {
+                  onChange: (e) => {
+                    const planId = e.target.value;
+                    if (planId) {
+                      const selected = plans.find((p) => p._id === planId);
+                      if (selected) {
+                        const d = new Date();
+                        d.setMonth(d.getMonth() + selected.durationMonths);
+                        setValue('amcExpiry', d.toISOString().split('T')[0]);
+                      }
+                    } else {
+                      setValue('amcExpiry', '');
+                    }
+                  }
+                })}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">AMC Expiry</label>
+              <input
+                type="date"
+                className="input-field"
+                {...register('amcExpiry')}
+              />
+            </div>
           </div>
         </form>
       </Modal>

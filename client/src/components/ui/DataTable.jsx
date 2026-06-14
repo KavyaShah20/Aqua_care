@@ -1,4 +1,5 @@
-import { ChevronUp, ChevronDown, Loader2 } from 'lucide-react';
+import { ChevronUp, ChevronDown } from 'lucide-react';
+import Loader from './Loader';
 
 const DataTable = ({
   columns,
@@ -19,10 +20,7 @@ const DataTable = ({
   if (isLoading) {
     return (
       <div className="bg-white rounded-xl border border-slate-100 overflow-hidden">
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 text-sky-500 animate-spin" />
-          <span className="ml-3 text-slate-500">Loading...</span>
-        </div>
+        <Loader size={32} variant="page" label="Loading data..." />
       </div>
     );
   }

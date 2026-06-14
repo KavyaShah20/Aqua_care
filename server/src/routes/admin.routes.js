@@ -12,6 +12,7 @@ const {
   updateClientSchema,
   assignComplaintSchema,
   assignServiceSchema,
+  updateServiceSchema,
   createPartSchema,
   updatePartSchema,
 } = require('../validators/admin.validator');
@@ -30,6 +31,7 @@ const {
   assignComplaint,
   getServices,
   assignService,
+  updateService,
   getScheduleChangeRequests,
   respondToScheduleChange,
   getParts,
@@ -64,6 +66,7 @@ router.patch('/complaints/:id/assign', validate(assignComplaintSchema), assignCo
 // Services
 router.get('/services', getServices);
 router.post('/services/assign', validate(assignServiceSchema), assignService);
+router.put('/services/:id', validate(updateServiceSchema), updateService);
 
 // Schedule Change Requests
 router.get('/schedule-requests', getScheduleChangeRequests);
